@@ -1,0 +1,11 @@
+model,fold,n_features,balanced_accuracy,macro_f1
+Baseline A (Original Scale),1,54675,1.0,1.0
+Baseline A (Original Scale),2,54675,1.0,1.0
+Baseline A (Original Scale),3,54675,1.0,1.0
+Baseline A (Original Scale),4,54675,0.9214,0.9169
+Baseline A (Original Scale),5,54675,0.9111,0.9111
+Baseline B (Standardized),1,54675,1.0,1.0
+Baseline B (Standardized),2,54675,1.0,1.0
+Baseline B (Standardized),3,54675,1.0,1.0
+Baseline B (Standardized),4,54675,0.9214,0.9169
+Baseline B (Standardized),5,54675,0.9111,0.9111

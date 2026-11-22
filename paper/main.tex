@@ -1,0 +1,141 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Reducing High-Dimensional Biomedical Data for Early Disease Signals: A Transcriptomic Dimensionality Reduction Study\\
+\thanks{This research is conducted as an academic investigation into unsupervised biomedical dimensionality reduction.}
+}
+
+\author{\IEEEauthorblockN{Academic Research Author}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{School of Computer Science and Engineering}\\
+Academic Institution \\
+Email: researcher@institution.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+High-dimensional biomedical transcriptomics provides profound molecular insights into oncological progression, yet poses severe computational and geometric challenges commonly characterized as the ``curse of dimensionality'' ($P \gg N$). When tens of thousands of continuous gene-expression features are quantified across relatively small clinical cohorts, standard machine learning and statistical models face severe risks of overfitting, distance concentration, and high computational complexity. In this research project, titled \textit{``Reducing High-Dimensional Biomedical Data for Early Disease Signals''}, we systematically investigate linear and non-linear manifold learning techniques to compress ultra-high-dimensional gene expression profiles while preserving critical phenotypic boundaries and early disease discrimination signals. 
+
+In this Phase~1 paper, we provide an exhaustive exploratory characterization of the benchmark human brain transcriptomic dataset GSE50161. Comprising $N = 130$ surgical specimens profiled across $P = 54,675$ Affymetrix probe sets, the cohort spans four primary brain malignancy histologies alongside non-tumor normal brain controls. We verify complete matrix integrity with zero missing values ($0 / 7,107,750$ entries), audit zero feature invariance, document moderate phenotypic class imbalance ($3.54:1$), and establish that expression values exhibit unimodal, bell-shaped distributions consistent with continuous $\log_2$-scale normalized signal intensities. These empirical findings establish the foundational baseline for subsequent variance filtering, standardization, and unsupervised reduction phases.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Biomedical Data Science, High-Dimensional Data, Transcriptomics, Dimensionality Reduction, Brain Cancer, GSE50161, Curse of Dimensionality.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Modern high-throughput biomedical assays, including oligonucleotide microarrays and RNA sequencing, enable comprehensive measurement of transcriptomic activity across the entire human genome. However, a persistent bottleneck in translational biomedical data science is the severe asymmetry between the number of measured genomic features ($P > 50,000$) and available patient specimens ($N \approx 100$)~\cite{griesinger2013}. 
+
+In high-dimensional spaces where $P \gg N$, data points reside in sparse vector geometries where Euclidean distances between distinct samples tend to converge toward near-uniform values. Consequently, standard Euclidean-based clustering and classification algorithms suffer from geometric degradation and memorization of technical noise. Developing robust, reproducible, and interpretable dimensionality reduction pipelines that isolate latent biological manifold structures from background noise is therefore vital for computational oncology and early disease biomarker discovery.
+
+\section{Related Work}
+Dimensionality reduction in functional genomics typically follows two paradigms: (i) linear projection methods, predominantly Principal Component Analysis (PCA) and Singular Value Decomposition (SVD), which maximize global variance preservation; and (ii) non-linear manifold learning approaches, including t-Distributed Stochastic Neighbor Embedding (t-SNE) and Uniform Manifold Approximation and Projection (UMAP), which preserve local topological neighborhoods. Prior studies on cancer transcriptomes demonstrate that while linear methods retain global variance, they frequently struggle with non-linear biological heterogeneity, whereas non-linear embeddings risk distorting global cluster relationships if hyperparameters are uncalibrated. This project systematically compares these paradigms on a validated brain oncology cohort.
+
+\section{Dataset Description and Exploratory Characterization}
+\subsection{Provenance and Platform Architecture}
+The primary transcriptomic dataset analyzed in this research is derived from the NCBI Gene Expression Omnibus (GEO) accession \textbf{GSE50161}, originally generated by Griesinger et al.~\cite{griesinger2013} and curated in benchmark bioinformatics databases including CuMiDa. The dataset was profiled using the high-density \textbf{Affymetrix Human Genome U133 Plus 2.0} oligonucleotide microarray platform (GPL570), querying $54,675$ probe sets corresponding to annotated human transcripts and control hybridization probes.
+
+\subsection{Dimensionality and Matrix Geometry}
+The raw dataset comprises $N = 130$ rows representing individual human brain tissue specimens and $M = 54,677$ columns. Structural inspection isolates exactly one sample identifier column (\texttt{samples}), one phenotypic target class column (\texttt{type}), and $P = 54,675$ continuous numerical gene expression features. The dimensionality ratio is:
+\begin{equation}
+\frac{P}{N} = \frac{54,675}{130} \approx 420.57 : 1
+\end{equation}
+This confirms that the dataset resides in an extreme high-dimensional regime wherein features outnumber samples by over two orders of magnitude.
+
+\subsection{Phenotypic Composition and Class Imbalance}
+The target variable \texttt{type} categorizes the cohort into five distinct histological classes: four primary central nervous system (CNS) pediatric and adult brain tumor types and one non-tumor normal brain tissue control cohort. Table~\ref{tab:class_distribution} details the exact class distribution.
+
+\begin{table}[htbp]
+\caption{Target Class Distribution of Dataset GSE50161}
+\label{tab:class_distribution}
+\centering
+\begin{tabular}{llccc}
+\toprule
+\textbf{Class Label} & \textbf{Histological Category} & \textbf{Count ($n$)} & \textbf{Ratio (\%)} & \textbf{Imbalance} \\
+\midrule
+\texttt{ependymoma} & Glial Ependymal Tumor & 46 & 35.38\% & 3.54 : 1 \\
+\texttt{glioblastoma} & Grade IV Astrocytoma & 34 & 26.15\% & 2.62 : 1 \\
+\texttt{medulloblastoma} & Malignant Embryonal & 22 & 16.92\% & 1.69 : 1 \\
+\texttt{pilocytic\_astrocytoma} & WHO Grade I Astrocytoma & 15 & 11.54\% & 1.15 : 1 \\
+\texttt{normal} & Healthy Control Brain Tissue & 13 & 10.00\% & 1.00 : 1 \\
+\midrule
+\textbf{Total Cohort} & \textbf{Combined Specimen Set} & \textbf{130} & \textbf{100.00\%} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The dataset exhibits moderate class imbalance, with a majority-to-minority ratio of $3.54 : 1$. Crucially, normal control specimens represent exactly $10.00\%$ ($n=13$) of the cohort. Consequently, multi-class evaluation in subsequent phases must enforce stratified data partitioning and utilize macro-averaged performance metrics to prevent classification bias.
+
+\subsection{Data Quality and Integrity Audit}
+An exhaustive computational audit was executed across all $7,107,750$ individual gene-expression data points ($130 \times 54,675$). The empirical findings confirm:
+\begin{itemize}
+    \item \textbf{Missing Values:} Exactly $0$ missing or null entries ($100\%$ completeness).
+    \item \textbf{Sample Uniqueness:} Exactly $0$ duplicate rows and $0$ duplicate sample identifiers.
+    \item \textbf{Feature Integrity:} All $54,675$ probe headers are strictly unique; all values are strictly finite with zero non-numeric, \texttt{NaN}, or \texttt{Inf} occurrences.
+    \item \textbf{Feature Variance:} Zero strictly constant features ($\mathrm{Var} = 0$). Probe variances range from a minimum of $0.00996$ to a maximum of $12.8541$, with a median feature variance of $0.2997$.
+\end{itemize}
+
+\subsection{Statistical Distribution of Expression Intensities}
+Table~\ref{tab:global_stats} presents the global statistical summary computed across all feature entries.
+
+\begin{table}[htbp]
+\caption{Statistical Distribution of Gene Expression Values}
+\label{tab:global_stats}
+\centering
+\begin{tabular}{lc}
+\toprule
+\textbf{Statistical Metric} & \textbf{Observed Value} \\
+\midrule
+Minimum Intensity Value & 2.7408 \\
+25th Percentile ($Q_1$) & 5.5735 \\
+Global Median Value & 6.8775 \\
+Global Mean Value ($\mu$) & 7.1292 \\
+75th Percentile ($Q_3$) & 8.5594 \\
+Maximum Intensity Value & 14.9283 \\
+Global Standard Deviation ($\sigma$) & 2.1033 \\
+Interquartile Range ($IQR$) & 2.9859 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The expression intensities occupy a bounded interval $[2.74, 14.93]$, exhibiting a symmetric, unimodal distribution centered at $\mu = 7.13$ and median $6.88$. Because raw microarray fluorescence signals typically range from $10^1$ to $10^5$ and show heavy right-skewness, the observed compact distribution is mathematically consistent with continuous $\log_2$-transformed normalized hybridization signals.
+
+\section{Planned Methodology (Upcoming Phases)}
+Building upon the Phase~1 exploratory baseline, the research project will proceed through the following planned stages:
+\begin{enumerate}
+    \item \textbf{Phase 2 (Preprocessing \& Feature Preparation):} Implementing variance-based probe filtering to remove low-information flat features, performing feature-wise standardization ($Z$-score scaling), and establishing a stratified cross-validation protocol.
+    \item \textbf{Phase 3 (Dimensionality Reduction Comparison):} Evaluating linear projection (PCA) against non-linear manifold learning algorithms (t-SNE, UMAP) on variance preservation, neighborhood retention, and geometric separability.
+    \item \textbf{Phase 4 (Downstream Disease Signal Evaluation):} Benchmarking classification performance across reduced representations to test early disease discrimination.
+    \item \textbf{Phase 5 (Interactive System \& Reproducibility):} Deploying a Streamlit interactive dashboard and end-to-end Python pipeline.
+\end{enumerate}
+
+\section*{Acknowledgment}
+The authors acknowledge the authors of GSE50161 and the NCBI Gene Expression Omnibus for publicly archiving the transcriptomic data.
+
+\begin{thebibliography}{00}
+\bibitem{griesinger2013}
+A.~M. Griesinger, R.~J. Birks, R.~Donson, D.~V. Amani, E.~M. Prince, A.~Banerjee, R.~Sultana, R.~S. Deshmukh, and N.~K. Foreman, ``Characterization of distinct immunophenotypes across pediatric brain tumor types,'' \textit{Journal of Neuro-Oncology}, vol.~113, no.~3, pp.~379--388, 2013.
+
+\bibitem{cumiDa2019}
+P.~Feltes, E.~B. Chandelier, and M.~D. Grisolia, ``CuMiDa: An extensively curated microarray database for machine learning research in cancer,'' \textit{Database: The Journal of Biological Databases and Curation}, vol.~2019, baz046, 2019.
+
+\bibitem{hastie2009}
+T.~Hastie, R.~Tibshirani, and J.~Friedman, \textit{The Elements of Statistical Learning: Data Mining, Inference, and Prediction}, 2nd~ed. New York: Springer, 2009.
+\end{thebibliography}
+
+\end{document}

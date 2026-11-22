@@ -1,0 +1,24 @@
+# Core Scientific Computing & Data Processing
+pandas>=2.0.0
+numpy>=1.24.0
+scipy>=1.10.0
+
+# Statistical Visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Machine Learning & Dimensionality Reduction (Phase 2 & Phase 3)
+scikit-learn>=1.3.0
+
+# Interactive Exploration & Notebook Execution
+jupyterlab>=4.0.0
+notebook>=7.0.0
+ipykernel>=6.25.0
+nbconvert>=7.10.0
+nbclient>=0.10.0
+
+# Interactive Research Dashboard (Phase 5)
+streamlit>=1.30.0
+
+# Pipeline Testing & Quality Assurance
+pytest>=8.0.0
