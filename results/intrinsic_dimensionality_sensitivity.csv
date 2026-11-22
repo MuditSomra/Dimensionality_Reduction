@@ -1,0 +1,17 @@
+method,parameter,value,estimated_dimension,auxiliary_metric,notes
+Levina-Bickel MLE (Local Mean),Neighborhood size (k),5.0,15.4118,"std=14.9956, sem=1.3152",Sample arithmetic mean of local m_i across 130 samples
+Levina-Bickel MLE (Pooled/Harmonic),Neighborhood size (k),5.0,9.1035,pooled_m=9.1035,Joint pooled MLE across all samples (harmonic mean of local estimates)
+Levina-Bickel MLE (Local Mean),Neighborhood size (k),8.0,12.6166,"std=8.8656, sem=0.7776",Sample arithmetic mean of local m_i across 130 samples
+Levina-Bickel MLE (Pooled/Harmonic),Neighborhood size (k),8.0,8.2407,pooled_m=8.2407,Joint pooled MLE across all samples (harmonic mean of local estimates)
+Levina-Bickel MLE (Local Mean),Neighborhood size (k),10.0,11.7162,"std=7.8220, sem=0.6860",Sample arithmetic mean of local m_i across 130 samples
+Levina-Bickel MLE (Pooled/Harmonic),Neighborhood size (k),10.0,8.1145,pooled_m=8.1145,Joint pooled MLE across all samples (harmonic mean of local estimates)
+Levina-Bickel MLE (Local Mean),Neighborhood size (k),15.0,10.9932,"std=6.7623, sem=0.5931",Sample arithmetic mean of local m_i across 130 samples
+Levina-Bickel MLE (Pooled/Harmonic),Neighborhood size (k),15.0,8.2017,pooled_m=8.2017,Joint pooled MLE across all samples (harmonic mean of local estimates)
+Levina-Bickel MLE (Local Mean),Neighborhood size (k),20.0,10.0223,"std=4.8684, sem=0.4270",Sample arithmetic mean of local m_i across 130 samples
+Levina-Bickel MLE (Pooled/Harmonic),Neighborhood size (k),20.0,8.2195,pooled_m=8.2195,Joint pooled MLE across all samples (harmonic mean of local estimates)
+TwoNN Trimming,Ratio quantile retained,1.0,10.906,"points=129, slope=10.4115, intercept=0.0885",All 129 valid distance ratios (endpoint F=1 excluded); origin-constrained fit
+TwoNN Trimming,Ratio quantile retained,0.9,11.7331,"points=116, slope=11.3517, intercept=0.0394",First 116 distance ratios (excluding upper 10%); origin-constrained fit
+Participation Ratio Truncation,Number of components included,129.0,14.5447,Diagnostic,Effective spectral dimension on truncated eigenvalue subset
+Participation Ratio Truncation,Number of components included,14.0,6.9838,Diagnostic,Effective spectral dimension on truncated eigenvalue subset
+Participation Ratio Truncation,Number of components included,17.0,7.5357,Diagnostic,Effective spectral dimension on truncated eigenvalue subset
+Participation Ratio Truncation,Number of components included,85.0,13.1807,Diagnostic,Effective spectral dimension on truncated eigenvalue subset

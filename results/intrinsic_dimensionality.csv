@@ -1,0 +1,12 @@
+method,configuration,estimated_dimension,description
+Participation Ratio,Full PCA Spectrum (129 components),14.5447,Effective spectral dimensionality from nonnegative PCA eigenvalues
+Levina-Bickel MLE (Local Mean),k = 10 nearest neighbors (arithmetic mean of m_i),11.7162,Sample arithmetic mean of local MLE estimates across 130 samples (SD: 7.8220)
+Levina-Bickel MLE (Pooled),k = 10 nearest neighbors (harmonic mean MLE),8.1145,Joint/harmonic pooled log-distance ratio estimator across all 130 samples
+Two-Nearest-Neighbors (TwoNN),"Full valid dataset (N=129 points, origin-constrained)",10.906,Linear regression through origin on empirical log-ratio CDF (endpoint F=1 excluded)
+Two-Nearest-Neighbors (TwoNN),"90% Trimmed (N=116 points, origin-constrained)",11.7331,TwoNN linear fit on first 90% quantile of distance ratios (116 points retained)
+PCA Scree Elbow,Full Dataset Reference (Chord Method),14.0,Maximum distance-to-chord geometric elbow on full variance curve
+PCA Parallel Analysis,Full Dataset Reference (Monte Carlo 95th percentile),17.0,Permutation-based random eigenvalue retention threshold
+PCA 95% Variance,Full Dataset Reference (Cumulative Variance >= 0.95),85.0,Number of principal components reaching 95% cumulative variance
+PCA Scree Elbow,5-Fold Cross-Validation Mean,13.6,Mean selected components across 5 training folds (SD: 0.8944)
+PCA Parallel Analysis,5-Fold Cross-Validation Mean,14.4,Mean selected components across 5 training folds (SD: 0.5477)
+PCA 95% Variance,5-Fold Cross-Validation Mean,69.4,Mean selected components across 5 training folds (SD: 0.5477)
