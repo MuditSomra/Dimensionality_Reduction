@@ -1,0 +1,4 @@
+method,n_components,cumulative_variance,dimensions_removed,reduction_percent
+95% Variance,85,0.951558,54590,99.8445
+Scree Elbow,14,0.686191,54661,99.9744
+Parallel Analysis,17,0.71417,54658,99.9689
