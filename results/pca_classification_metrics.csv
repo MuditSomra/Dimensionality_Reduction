@@ -1,0 +1,16 @@
+method,fold,n_components,balanced_accuracy,macro_f1,accuracy,reconstruction_mse
+PCA Scree Elbow,1,14,0.98,0.9741,0.9615,0.219458
+PCA Parallel Analysis,1,14,0.98,0.9741,0.9615,0.219458
+PCA 95% Variance,1,69,1.0,1.0,1.0,0.17319
+PCA Scree Elbow,2,14,1.0,1.0,1.0,0.198988
+PCA Parallel Analysis,2,14,1.0,1.0,1.0,0.198988
+PCA 95% Variance,2,69,1.0,1.0,1.0,0.163011
+PCA Scree Elbow,3,12,0.9778,0.966,0.9615,0.239223
+PCA Parallel Analysis,3,14,0.9111,0.9156,0.9231,0.226696
+PCA 95% Variance,3,69,1.0,1.0,1.0,0.179535
+PCA Scree Elbow,4,14,0.7881,0.7943,0.8462,0.198109
+PCA Parallel Analysis,4,15,0.7881,0.7943,0.8462,0.196154
+PCA 95% Variance,4,70,0.9214,0.9169,0.9231,0.156501
+PCA Scree Elbow,5,14,0.8825,0.8767,0.8846,0.215569
+PCA Parallel Analysis,5,15,0.9111,0.9111,0.9231,0.213025
+PCA 95% Variance,5,70,0.9111,0.9111,0.9231,0.171422

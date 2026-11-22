@@ -1,0 +1,11 @@
+method,fold,n_components,max_iter,iterations_reached,converged,status,balanced_accuracy,macro_f1,accuracy
+PCA Scree Elbow,1,14,2000,838,True,Converged,0.98,0.9741,0.9615
+PCA Parallel Analysis,1,14,2000,838,True,Converged,0.98,0.9741,0.9615
+PCA Scree Elbow,2,14,2000,1400,True,Converged,1.0,1.0,1.0
+PCA Parallel Analysis,2,14,2000,1400,True,Converged,1.0,1.0,1.0
+PCA Scree Elbow,3,12,2000,933,True,Converged,0.9778,0.966,0.9615
+PCA Parallel Analysis,3,14,2000,1732,True,Converged,0.9111,0.9156,0.9231
+PCA Scree Elbow,4,14,2000,607,True,Converged,0.7881,0.7943,0.8462
+PCA Parallel Analysis,4,15,2000,318,True,Converged,0.7881,0.7943,0.8462
+PCA Scree Elbow,5,14,2000,884,True,Converged,0.8825,0.8767,0.8846
+PCA Parallel Analysis,5,15,2000,574,True,Converged,0.9111,0.9111,0.9231
