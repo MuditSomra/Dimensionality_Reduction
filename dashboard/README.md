@@ -1,122 +1,112 @@
-# Biomedical Data Reduction Interactive Dashboard
+# Biomedical PCA Lab
+### Interactive Dimensionality Reduction & Research Explorer
 
-An interactive, scientifically accurate research demonstration dashboard for our BTech academic research project:
+An interactive, scientifically rigorous research application designed for academic evaluation, research demonstration, and in-depth exploration of high-dimensional biomedical dimensionality reduction:
 
-**Project Title:** Reducing High-Dimensional Biomedical Data for Early Disease Signals  
-**Target Dataset:** `Brain GSE50161` (Affymetrix Gene Expression Microarray)  
-**Authors / Academic Level:** BTech 3rd-Year Academic Project  
-**Tech Stack:** Python 3.12, Streamlit, Plotly, Pandas, NumPy, Scikit-learn, SciPy  
-
----
-
-## 1. Overview
-
-This interactive dashboard synthesizes and visualizes all experimental results obtained across Phases 1 through 7 of our research project. It provides an intuitive, interactive interface designed for academic evaluation, project viva presentations, and experimental demonstrations.
-
-The application allows users to:
-1. Inspect the high-dimensional brain tissue dataset structure and phenotypic class distributions.
-2. Interactively explore the Principal Component Analysis (PCA) variance spectrum and dynamic 2D/3D score projections.
-3. Compare the three unsupervised component retention criteria from Phase 5 (95% Cumulative Variance, Scree Elbow, and Parallel Analysis).
-4. Review leakage-free 5-fold cross-validation classification benchmarks and interactive confusion matrices.
-5. Examine intrinsic dimensionality estimates across local geometric (TwoNN, Levina–Bickel MLE) and global spectral (Participation Ratio) estimators.
-6. Understand the scientific boundaries, limitations, and methodological rigor of high-dimensional biomedical analysis.
+- **Project Title:** Reducing High-Dimensional Biomedical Data for Early Disease Signals
+- **Application Name:** **Biomedical PCA Lab**
+- **Subtitle:** *Interactive Dimensionality Reduction & Research Explorer*
+- **Target Dataset:** `Brain GSE50161` (Affymetrix Gene Expression Microarray)
+- **Cohort Profile:** 130 tissue samples across 5 categories, 54,675 probe sets ($P/N \approx 420.6 : 1$)
+- **Academic Level:** BTech 3rd-Year Academic Research Project (Phases 1–7)
+- **Tech Stack:** Python 3.12, Streamlit, Plotly, Pandas, NumPy, Scikit-learn, Pytest
 
 ---
 
-## 2. Directory Structure
+## 1. Application Overview & Dual Purpose
+
+The **Biomedical PCA Lab** serves two distinct purposes in one cohesive application:
+
+1. **🔬 Research Lab:** Enables interactive exploration where users manipulate PCA component counts ($k$), inspect data distributions, view dynamic 2D and 3D projections, evaluate reconstruction errors, and compare cross-validated classification models.
+2. **📖 Research Explained:** Provides comprehensive, educational explanations of the research problem, machine learning methodology, experimental discoveries, graph reading guides, and scientific limitations at both beginner and technical levels.
+
+---
+
+## 2. Navigation Structure
+
+The application features a modern light theme (`#F8FAFC` background, `#FFFFFF` cards, `#2563EB` primary blue, `#0D9488` teal, `#0F172A` text) and a clean sidebar with exactly **two top-level navigation groups**:
+
+### Group 1: 🔬 Research Lab
+1. **Dataset Explorer:** Inspect cohort composition, feature dimensions ($N=130, P=54,675$), class distribution, probe set vs. gene distinctions, and raw feature matrix preview.
+2. **PCA Playground:** Interactive component tuning slider ($k \in [1, 129]$), quick selection buttons (Elbow $k=14$, Parallel Analysis $k=17$, 95% Variance $k=85$), dual variance spectrum scree plot, 2D/3D projections, measured in-sample reconstruction MSE, and side-by-side configuration comparison.
+3. **Classification Results:** Benchmark comparing the All-Features Baseline against the three PCA models across 5-fold cross-validation with fold standard deviation error bars, out-of-fold confusion matrix with normalized recall option, and advanced diagnostics expanders.
+
+### Group 2: 📖 Research Explained
+1. **Research Problem:** Explains biomedical expression data, the $P \gg N$ curse of dimensionality, geometric sparsity, why dimensionality reduction is essential, project research objectives, and why PCA was selected.
+2. **Dataset & Methodology:** Detailed 8-stage research pipeline, centering without feature standardization, stratified 5-fold cross-validation, leak-free training-fold PCA projection fitting, and evaluation metric formulations.
+3. **Understanding Graphs:** An educational graph gallery featuring all 8 experimental figures, equipped with a **Simple (Intuitive) / Technical (Methodological)** explanation toggle, covering axes, values, scientific takeaways, and mathematical notes.
+4. **Experiments & Discoveries:** Stage-by-stage walkthrough of findings from Phases 3–7 (baseline benchmark, variance concentration, component selection criteria, classification parity, and intrinsic dimensionality geometry).
+5. **Conclusions & Limitations:** Summary of key empirical discoveries, transparent academic limitations (small cohort, single platform, post-surgical specimens, linear scope), and final project conclusions.
+
+---
+
+## 3. Directory Structure
 
 ```
 dashboard/
-├── app.py                # Main Streamlit application with multi-page navigation
-├── utils.py              # Helper functions, cached data loaders, and visual palettes
-├── requirements.txt      # Dashboard-specific dependencies
-└── README.md             # Launch instructions and feature overview
+├── app.py                # Main Streamlit application with grouped navigation
+├── components.py         # UI cards, contextual 'Why?' callouts, graph explanation guides, & CSS
+├── utils.py              # Cached data loaders, color palettes, and session state manager
+├── test_app.py           # Automated testing suite using Streamlit AppTest & Pytest
+├── requirements.txt      # Dashboard dependencies
+└── README.md             # Launch instructions, feature documentation, & methodology guide
 ```
 
 ---
 
-## 3. How to Run the Dashboard
+## 4. How to Launch & Run Tests
 
 ### Prerequisites
-Ensure your Python environment has the required dependencies installed:
-
+Install all dashboard requirements from the repository root:
 ```bash
 pip install -r dashboard/requirements.txt
 ```
 
-### Launch Command
-From the project root directory (`c:\LPU\SEM5\Unsupervised\Project`), execute:
-
+### Run the Application
+From the project root (`c:\LPU\SEM5\Unsupervised\Project`):
 ```bash
 streamlit run dashboard/app.py
 ```
+Open your browser at `http://localhost:8501`.
 
-Or from within the `dashboard/` directory:
-
+### Run Automated Testing Suite
+Execute the pytest suite covering all 8 navigation pages, interactive sliders, quick buttons, toggles, scientific numerical consistency, and missing-file handling:
 ```bash
-cd dashboard
-streamlit run app.py
+pytest dashboard/test_app.py -v
 ```
-
-Once launched, Streamlit will open the application in your default web browser at `http://localhost:8501`.
 
 ---
 
-## 4. Dashboard Features by Page
+## 5. Verified Experimental Results Reference
 
-### 📌 1. Project Overview
-- High-level project motivation, dataset dimensions, and top-level metrics.
-- Summary of core findings: the PCA 95% variance model matched the all-features baseline's out-of-fold predictions (126/130 correct) while eliminating over 99.8% of input features.
-- Explicit academic scope and clinical disclaimer: post-surgical tissue biopsy benchmark, not an early-disease clinical diagnostic tool.
+All figures and values displayed in the dashboard are derived directly from the authoritative result files in `results/`:
 
-### 📊 2. Data Exploration
-- Structural profile: 130 samples across 5 neurological tissue classes, 54,675 probe sets ($P/N \approx 420.6 : 1$).
-- Interactive class distribution bar chart color-coded by tissue class.
-- Analysis of moderate class imbalance ($3.54 : 1$ ratio between ependymoma and normal controls).
-- Transformed/normalized hybridization intensity distribution parameters (exact $\log_2$ scale unverified from raw metadata).
-- Crucial biological clarification on Affymetrix probe sets vs. unique individual genes.
+| Model / Method | Retained Dims (Full Data) | Retained Dims (CV Mean) | Mean Balanced Acc | Mean Overall Acc | Mean Macro F1 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **All-Features Baseline** | 54,675 | 54,675 | **96.65% ± 4.36%** | 96.92% ± 4.21% | 96.56% ± 4.71% |
+| **PCA 95% Cumulative Variance** | 85 | 69.4 | **96.65% ± 4.36%** | 96.92% ± 4.21% | 96.56% ± 4.71% |
+| **PCA Scree Elbow** | 14 | 13.6 | **92.57% ± 7.60%** | 93.08% ± 6.94% | 92.22% ± 8.53% |
+| **PCA Parallel Analysis** | 17 | 14.4 | **91.81% ± 7.06%** | 93.08% ± 6.94% | 91.90% ± 7.94% |
 
-### 📉 3. PCA Analysis
-- **Explained Variance Spectrum:** Interactive slider ($k \in [1, 129]$) dynamically reporting individual variance, cumulative variance, and dimensions eliminated, with data-derived milestone indicators (50% at PC5, 70% at PC16, 80% at PC31, 90% at PC60, 95% at PC85).
-- **Interactive 2D & 3D Projections:** Selectable component axes (PC1–PC10) with optional 3D scatter mode, tooltips, and cluster separation visualization.
-- **In-Sample Reconstruction Error:** Plotly line chart displaying full-dataset, in-sample exploratory reconstruction MSE from Phase 4 dropping from $0.3495$ at $k=2$ down to $0.0000$ at $k=129$ (distinguished from held-out validation error from Phase 6).
+### Core Finding
+The **95% Variance PCA model** matched the baseline's out-of-fold predictions identically in the evaluated 5-fold cross-validation experiment (**126 / 130 correct**, 96.65% balanced accuracy), while reducing input features by over **99.8%** (from 54,675 features to a mean of 69.4 components per training fold).
 
-### 🎯 4. Component Selection
-- Comparative analysis of the three unsupervised retention criteria:
-  - 95% Cumulative Variance ($k=85$ full, $k \approx 69.4$ CV mean)
-  - Scree Plot / Elbow Method ($k=14$ full, $k \approx 13.6$ CV mean)
-  - Horn's Parallel Analysis ($k=17$ full, $k \approx 14.4$ CV mean)
-- Interactive Plotly chart showing scree chord geometry, Monte Carlo randomized 95th-percentile curve, and variance cutoffs.
-- Scientific discussion on why heuristic signal boundaries differ from conservative variance preservation thresholds.
+### In-Sample Reconstruction Error (Phase 4)
+Reconstruction MSE reflects full-dataset in-sample exploratory reconstruction (dropping from 0.349 at $k=2$ to 0.000 at $k=129$), and was evaluated strictly at $k \in \{2, 5, 10, 20, 30, 50, 75, 100, 129\}$. At all other component counts, the application displays *"Not evaluated at this exact component count"*.
 
-### 🏆 5. Classification Results
-- 5-fold cross-validation performance comparison across Balanced Accuracy, Macro F1-Score, and Overall Accuracy with fold sample standard deviation error bars ($ddof=1$).
-- Interactive out-of-fold confusion matrix heatmap for each model with sample-level misclassification drill-down.
-- Convergence sensitivity analysis expander (`max_iter=2000`) confirming full convergence and 0 prediction changes across all 130 samples.
-
-### 📐 6. Intrinsic Dimensionality
-- Primary estimates: Participation Ratio ($14.54$), TwoNN ($10.91$ full on 129 points, $11.73$ 90% trimmed on 116 points), Levina–Bickel MLE ($11.72$ local arithmetic mean vs. $8.11$ pooled harmonic mean at $k=10$).
-- Sensitivity diagnostics: Levina–Bickel MLE across $k \in \{5, 8, 10, 15, 20\}$ and explicit TwoNN point accounting ($N=129$ valid points, $N=116$ trimmed).
-- Mathematical explanation for the AM–HM inequality discrepancy between local mean and pooled MLE.
-- Synthesis chart comparing intrinsic dimensionality with PCA retention benchmarks, explaining broad compatibility without claiming mathematical proof of an exact biological constant.
-
-### 📋 7. Conclusions & Limitations
-- Core research conclusions: $>99.8\%$ dimensionality reduction, compact manifold vs. fine boundary separation, independent geometric validation.
-- Critical methodological limitations: extreme $P \gg N$ ratio, sample-bounded matrix rank (129), discrete tumor clustering, lack of pre-symptomatic or longitudinal labels.
-- Deliverables index and future academic research directions.
+### Intrinsic Dimensionality Estimates (Phase 7)
+- **Participation Ratio (PR):** 14.54
+- **TwoNN Estimator:** 10.91 (full dataset) | 11.73 (10% trimmed)
+- **Levina-Bickel MLE (k=10):** 11.72 (Local arithmetic mean) vs. 8.11 (Pooled harmonic mean)
 
 ---
 
-## 5. Automated Testing and Verification
+## 6. Scientific Limitations & Boundaries
 
-To verify that the dashboard application and its underlying data dependencies execute cleanly without runtime exceptions, an automated test suite can be executed:
-
-```bash
-python dashboard/test_app.py
-```
-
-This automated test validates:
-1. Complete schema and data integrity across all 9 experimental CSV results files.
-2. In-memory data loading and caching (`load_dataset_cached`, `compute_pca_scores_cached`).
-3. Streamlit application compilation and imports without syntax warnings.
-4. Correct derivation of variance milestones and error bar conventions.
+To preserve scientific rigor, the application explicitly highlights key methodological boundaries:
+1. **Small Sample Size ($N=130$):** While typical for specialized neurological biopsy studies, 130 samples limits statistical power.
+2. **Single-Dataset Cohort:** Evaluated solely on `GSE50161`; requires external multi-center clinical validation cohorts before clinical consideration.
+3. **Post-Surgical Diagnostic Specimens:** Samples originate from confirmed post-surgical biopsy resections, not early asymptomatic screening assays.
+4. **Linear Model Scope:** Evaluates linear PCA and logistic regression; non-linear manifold topologies were not explored.
+5. **No Causal Biomarkers:** PCA components are dense linear combinations of all 54,675 probes; individual gene biomarkers cannot be directly deduced from principal axes alone.
+6. **Unverified Normalization Scale:** Probe expression measurements represent transformed/normalized hybridization intensities with unverified $\log_2$ scaling.

@@ -1,46 +1,76 @@
 """
 utils.py
 
-Helper utilities, cached data loaders, and visual constants for the
-Streamlit interactive research dashboard.
+Helper utilities, cached data loaders, session state management,
+and visual constants for the Biomedical PCA Lab application.
 """
 
 from pathlib import Path
 import sys
+from typing import Dict, Tuple
 import numpy as np
 import pandas as pd
 import streamlit as st
 from sklearn.decomposition import PCA
 
-# Consistent Color Palettes across the Dashboard
+# -----------------------------------------------------------------------------
+# Color Palettes & Visual Constants
+# -----------------------------------------------------------------------------
+# Accessible, distinct palette for tissue classes
 CLASS_COLORS = {
-    "ependymoma": "#2ca02c",             # Forest Green
-    "glioblastoma": "#d62728",           # Crimson Red
-    "medulloblastoma": "#1f77b4",        # Steel Blue
-    "pilocytic_astrocytoma": "#ff7f0e",  # Amber Orange
-    "normal": "#9467bd"                  # Amethyst Purple
+    "ependymoma": "#10B981",             # Emerald Green
+    "glioblastoma": "#EF4444",           # Crimson Red
+    "medulloblastoma": "#2563EB",        # Royal Blue
+    "pilocytic_astrocytoma": "#F59E0B",  # Amber Warm
+    "normal": "#8B5CF6"                  # Violet Purple
 }
 
+# Distinguishable palette for models and methods
 METHOD_COLORS = {
-    "All-Features Baseline": "#2c3e50",     # Dark Slate
-    "Baseline A (Original Scale)": "#2c3e50",
-    "PCA 95% Variance": "#e74c3c",          # Coral Red
-    "PCA Scree Elbow": "#3498db",           # Sky Blue
-    "PCA Parallel Analysis": "#27ae60",     # Emerald Green
-    "Participation Ratio": "#d95f02",       # Rust Orange
-    "Levina-Bickel MLE": "#2e8b57",         # Sea Green
-    "TwoNN": "#4682b4"                      # Steel Blue
+    "All-Features Baseline": "#0F172A",       # Slate 900
+    "Baseline A (Original Scale)": "#0F172A", # Slate 900
+    "Baseline B (Standardized)": "#475569",   # Slate 600
+    "PCA 95% Variance": "#2563EB",            # Royal Blue
+    "PCA Parallel Analysis": "#0D9488",       # Teal
+    "PCA Scree Elbow": "#F59E0B",             # Amber
+    "Participation Ratio": "#6366F1",         # Indigo
+    "Levina-Bickel MLE": "#10B981",           # Emerald
+    "TwoNN": "#EC4899"                        # Pink
+}
+
+# Theme tokens
+THEME_COLORS = {
+    "primary": "#2563EB",
+    "secondary": "#0D9488",
+    "background": "#F8FAFC",
+    "card_bg": "#FFFFFF",
+    "border": "#E2E8F0",
+    "text_primary": "#0F172A",
+    "text_muted": "#64748B"
 }
 
 
 def get_project_root() -> Path:
     """Returns the absolute Path to the project root directory."""
-    # This file is in <root>/dashboard/utils.py
     return Path(__file__).resolve().parent.parent
 
 
+def init_session_state():
+    """Initializes session state defaults for navigation and interactive controls."""
+    if "nav_group" not in st.session_state:
+        st.session_state["nav_group"] = "Research Lab"
+    if "lab_page" not in st.session_state:
+        st.session_state["lab_page"] = "Dataset Explorer"
+    if "explained_page" not in st.session_state:
+        st.session_state["explained_page"] = "Research Problem"
+    if "k_pca" not in st.session_state:
+        st.session_state["k_pca"] = 14
+    if "explanation_mode" not in st.session_state:
+        st.session_state["explanation_mode"] = "Simple (Intuitive)"
+
+
 @st.cache_data
-def load_all_results_data():
+def load_all_results_data() -> Dict[str, pd.DataFrame]:
     """
     Loads all precomputed experimental results from the results/ directory.
     Cached across user interactions for instant UI response.
@@ -63,7 +93,7 @@ def load_all_results_data():
 
 
 @st.cache_data
-def load_dataset_cached():
+def load_dataset_cached() -> Tuple[pd.DataFrame, pd.Series]:
     """
     Loads the Brain_GSE50161 dataset using src.data_utils.load_dataset.
     Cached so the ~120 MB CSV is parsed only once per Streamlit server session.
@@ -82,7 +112,7 @@ def load_dataset_cached():
 
 
 @st.cache_data
-def compute_pca_scores_cached():
+def compute_pca_scores_cached() -> pd.DataFrame:
     """
     Computes and caches the full 129-component PCA scores for interactive 2D/3D projections.
     """
