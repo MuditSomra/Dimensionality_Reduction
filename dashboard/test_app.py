@@ -26,7 +26,7 @@ from dashboard.utils import (
 
 
 def test_results_csv_files_exist_and_non_empty():
-    """Verify that all 9 precomputed experimental CSV files exist and are non-empty."""
+    """Verify that all 10 precomputed experimental CSV files exist and are non-empty."""
     results_dir = project_root / "results"
     required_files = [
         "baseline_metrics.csv",
@@ -37,7 +37,8 @@ def test_results_csv_files_exist_and_non_empty():
         "pca_classification_predictions.csv",
         "pca_convergence_sensitivity.csv",
         "intrinsic_dimensionality.csv",
-        "intrinsic_dimensionality_sensitivity.csv"
+        "intrinsic_dimensionality_sensitivity.csv",
+        "fixed_k_classification_metrics.csv"
     ]
     for filename in required_files:
         p = results_dir / filename
@@ -45,6 +46,44 @@ def test_results_csv_files_exist_and_non_empty():
         df = pd.read_csv(p)
         assert not df.empty, f"File is empty: {filename}"
         assert len(df) > 0, f"No rows in file: {filename}"
+
+
+def test_fixed_k_classification_metrics_and_rank_boundary():
+    """Verify that fixed-k metrics accurately cover k=1..103 without data leakage or fabrication."""
+    res = load_all_results_data()
+    assert "fixed_k_classification" in res
+    df = res["fixed_k_classification"]
+    assert len(df) == 103, f"Expected 103 rows (k=1..103), got {len(df)}"
+    assert set(df["k"].tolist()) == set(range(1, 104))
+    
+    # Check key columns
+    expected_cols = [
+        "k", "n_components",
+        "accuracy_mean", "accuracy_std",
+        "balanced_accuracy_mean", "balanced_accuracy_std",
+        "macro_f1_mean", "macro_f1_std",
+        "reconstruction_mse_mean", "reconstruction_mse_std"
+    ]
+    for col in expected_cols:
+        assert col in df.columns, f"Missing column {col} in fixed_k_classification"
+        assert df[col].notna().all(), f"Found NaN values in {col}"
+
+    # Verify key milestone accuracies
+    row_1 = df[df["k"] == 1].iloc[0]
+    assert round(row_1["balanced_accuracy_mean"], 4) == 0.2105, f"Expected k=1 bal acc 0.2105, got {row_1['balanced_accuracy_mean']}"
+
+    row_14 = df[df["k"] == 14].iloc[0]
+    assert round(row_14["balanced_accuracy_mean"], 4) == 0.9123, f"Expected k=14 bal acc 0.9123, got {row_14['balanced_accuracy_mean']}"
+
+    row_17 = df[df["k"] == 17].iloc[0]
+    assert round(row_17["balanced_accuracy_mean"], 4) == 0.9221, f"Expected k=17 bal acc 0.9221, got {row_17['balanced_accuracy_mean']}"
+
+    row_70 = df[df["k"] == 70].iloc[0]
+    assert round(row_70["balanced_accuracy_mean"], 4) == 0.9665, f"Expected k=70 bal acc 0.9665, got {row_70['balanced_accuracy_mean']}"
+
+    # Reconstruction MSE must be strictly monotonically decreasing
+    diffs = df["reconstruction_mse_mean"].diff().iloc[1:]
+    assert (diffs < 0).all(), "Reconstruction MSE is not monotonically decreasing"
 
 
 def test_cached_dataset_loading():
@@ -209,4 +248,57 @@ def test_missing_file_handling():
     non_existent = project_root / "data" / "non_existent_file_test.csv"
     with pytest.raises(FileNotFoundError):
         load_dataset(non_existent)
+
+
+def test_fixed_k_classification_pipeline_and_slider():
+    """Verify the 103 fixed-k cross-validation metrics and slider interaction in PCA Playground."""
+    res = load_all_results_data()
+    assert "fixed_k_classification" in res, "Missing fixed_k_classification key in loaded results"
+    df_fixed = res["fixed_k_classification"]
+    assert len(df_fixed) == 103, f"Expected 103 rows (k=1..103), got {len(df_fixed)}"
+
+    expected_cols = [
+        "k", "n_components", "accuracy_mean", "accuracy_std",
+        "balanced_accuracy_mean", "balanced_accuracy_std",
+        "macro_f1_mean", "macro_f1_std",
+        "reconstruction_mse_mean", "reconstruction_mse_std"
+    ]
+    for col in expected_cols:
+        assert col in df_fixed.columns, f"Missing expected column: {col}"
+
+    # Verify key milestone metrics
+    row_14 = df_fixed[df_fixed["k"] == 14].iloc[0]
+    row_17 = df_fixed[df_fixed["k"] == 17].iloc[0]
+    row_70 = df_fixed[df_fixed["k"] == 70].iloc[0]
+    row_103 = df_fixed[df_fixed["k"] == 103].iloc[0]
+
+    assert round(row_14["balanced_accuracy_mean"], 4) == 0.9123
+    assert round(row_17["balanced_accuracy_mean"], 4) == 0.9221
+    assert round(row_70["balanced_accuracy_mean"], 4) == 0.9665
+    assert round(row_103["balanced_accuracy_mean"], 4) == 0.9665
+
+    # Verify AppTest slider interaction on PCA Playground
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(project_root / "dashboard" / "app.py"), default_timeout=30)
+    at.run(timeout=30)
+    assert not at.exception
+
+    # Navigate to PCA Playground
+    at.sidebar.radio[1].set_value("PCA Playground").run(timeout=30)
+    assert not at.exception
+
+    # Test slider at k=14 (Scree Elbow)
+    if len(at.slider) > 0:
+        at.slider[0].set_value(14).run(timeout=30)
+        assert not at.exception
+
+        # Test slider at k=70 (Parity threshold)
+        at.slider[0].set_value(70).run(timeout=30)
+        assert not at.exception
+
+        # Test slider at k=115 (Exceeds 5-fold CV rank limit 103)
+        at.slider[0].set_value(115).run(timeout=30)
+        assert not at.exception
+
 

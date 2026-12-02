@@ -266,6 +266,12 @@ def render_pca_playground():
 
     pca_var = results["pca_variance"]
     reconstruction = results["pca_reconstruction"]
+    fixed_k = results.get("fixed_k_classification", pd.DataFrame())
+    baseline_metrics = results["baseline_metrics"]
+    base_a = baseline_metrics[baseline_metrics["model"] == "Baseline A (Original Scale)"]
+    base_bal_acc = float(base_a["balanced_accuracy"].mean() * 100)
+    base_acc = float(base_a["accuracy"].mean() * 100)
+    base_f1 = float(base_a["macro_f1"].mean() * 100)
 
     st.markdown("### 🎛️ Interactive Component Selection")
 
@@ -302,23 +308,79 @@ def render_pca_playground():
     rec_match = reconstruction[reconstruction["n_components"] == k]
     if len(rec_match) > 0:
         rec_mse_str = f"{rec_match.iloc[0]['reconstruction_mse']:.4f}"
-        rec_sub = "In-sample exploratory MSE"
+        rec_sub = "In-sample exploratory MSE (Phase 4)"
     else:
         rec_mse_str = "Not evaluated"
-        rec_sub = "Evaluated only at k ∈ {2, 5, 10, 20, 30, 50, 75, 100, 129}"
+        rec_sub = "Evaluated at k ∈ {2, 5, 10, 20, 30, 50, 75, 100, 129}"
 
-    # Metric Cards
+    # Derived values from fixed_k_classification_metrics.csv (leak-free 5-fold cross-validation)
+    has_cv_metrics = (k <= 103 and not fixed_k.empty and (fixed_k["k"] == k).any())
+    if has_cv_metrics:
+        row_cv = fixed_k[fixed_k["k"] == k].iloc[0]
+        cv_bal_acc = float(row_cv["balanced_accuracy_mean"] * 100)
+        cv_bal_acc_sd = float(row_cv["balanced_accuracy_std"] * 100)
+        cv_acc = float(row_cv["accuracy_mean"] * 100)
+        cv_acc_sd = float(row_cv["accuracy_std"] * 100)
+        cv_f1 = float(row_cv["macro_f1_mean"] * 100)
+        cv_f1_sd = float(row_cv["macro_f1_std"] * 100)
+        cv_rec_mse = float(row_cv["reconstruction_mse_mean"])
+        cv_rec_mse_sd = float(row_cv["reconstruction_mse_std"])
+
+        delta_bal = cv_bal_acc - base_bal_acc
+        delta_str = f"{delta_bal:+.2f}% vs Baseline" if abs(delta_bal) >= 0.01 else "Matches Baseline"
+
+        cv_bal_str = f"{cv_bal_acc:.2f}%"
+        cv_bal_sub = f"± {cv_bal_acc_sd:.2f}% ({delta_str})"
+        cv_acc_str = f"{cv_acc:.2f}%"
+        cv_acc_sub = f"± {cv_acc_sd:.2f}% (Baseline: {base_acc:.2f}%)"
+        cv_f1_str = f"{cv_f1:.2f}%"
+        cv_f1_sub = f"± {cv_f1_sd:.2f}% (Baseline: {base_f1:.2f}%)"
+        cv_rec_str = f"{cv_rec_mse:.4f}"
+        cv_rec_sub = f"± {cv_rec_mse_sd:.4f} (Validation folds)"
+    else:
+        cv_bal_str = "N/A"
+        cv_bal_sub = "Exceeds CV rank limit (k > 103)"
+        cv_acc_str = "N/A"
+        cv_acc_sub = "Exceeds CV rank limit (k > 103)"
+        cv_f1_str = "N/A"
+        cv_f1_sub = "Exceeds CV rank limit (k > 103)"
+        cv_rec_str = "N/A"
+        cv_rec_sub = "Exceeds CV rank limit (k > 103)"
+
+    # Metric Cards — Two distinct levels: Exploratory Variance vs. Cross-Validation Classification
+    st.markdown("##### 🌐 1. Full-Cohort Exploratory PCA (Unsupervised, N = 130)")
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         render_metric_card("Retained Components (k)", f"{k} / 129", f"{k/54675*100:.3f}% of raw features")
     with c2:
-        render_metric_card("Cumulative Variance", f"{cum_var_pct:.2f}%", f"Captured by first {k} PCs")
+        render_metric_card("Cumulative Variance", f"{cum_var_pct:.2f}%", f"Captured across all 54,675 probes")
     with c3:
         render_metric_card("Input Dimension Reduction", f"{dim_reduction_pct:.2f}%", f"54,675 → {k} components")
     with c4:
         render_metric_card("In-Sample Recon MSE", rec_mse_str, rec_sub)
 
-    # Dynamic Interpretation derived from actual CSV
+    st.markdown("##### 🎯 2. Cross-Validated Classification Performance (Leak-Free 5-Fold CV)")
+    q1, q2, q3, q4 = st.columns(4)
+    with q1:
+        render_metric_card("Balanced Accuracy (CV)", cv_bal_str, cv_bal_sub)
+    with q2:
+        render_metric_card("Overall Accuracy (CV)", cv_acc_str, cv_acc_sub)
+    with q3:
+        render_metric_card("Macro F1-Score (CV)", cv_f1_str, cv_f1_sub)
+    with q4:
+        render_metric_card("Held-Out Recon MSE", cv_rec_str, cv_rec_sub)
+
+    if k > 103:
+        st.info(
+            f"ℹ️ **Cross-Validation Rank Ceiling Reached (k = {k} > 103):** "
+            "Cross-validated classification results are only mathematically defined up to **k = 103**. "
+            "In 5-fold cross-validation with N = 130 total samples, each training fold contains $N_{\\text{train}} = 104$ samples. "
+            "Centering the training data subtracts one degree of freedom, restricting the maximum mathematical rank to $104 - 1 = 103$. "
+            "Because PCA is fit strictly on the training fold to prevent data leakage, training-fold PCA cannot produce more than 103 components. "
+            "Component counts from $k = 104$ to $129$ represent exploratory unsupervised variance across the entire 130-sample cohort."
+        )
+
+    # Dynamic Interpretation derived from actual CSVs
     special_notes = []
     if k == 14:
         special_notes.append("This is the component count selected by the Scree Elbow criterion on the full dataset.")
@@ -328,22 +390,147 @@ def render_pca_playground():
         special_notes.append("This is the component count selected by the 95% cumulative variance criterion on the full dataset.")
 
     special_txt = f" **{' '.join(special_notes)}**" if special_notes else ""
+    if has_cv_metrics:
+        perf_txt = f" In 5-fold cross-validation, this {k}-component representation achieves <b>{cv_bal_acc:.2f}%</b> balanced accuracy ({delta_str}) and <b>{cv_acc:.2f}%</b> overall accuracy."
+    else:
+        perf_txt = f" Downstream classification performance cannot be evaluated for k = {k} because training folds in 5-fold cross-validation have a maximum rank ceiling of 103."
+
     st.markdown(f"""
     <div class="lab-card" style="border-left: 4px solid #2563EB; margin-top: 0.5rem;">
         <b>Dynamic Interpretation:</b> With <b>{k}</b> principal components, approximately <b>{cum_var_pct:.2f}%</b>
-        of the full dataset's variance is retained (a <b>{dim_reduction_pct:.2f}%</b> reduction in input dimensions).{special_txt}
+        of the full dataset's variance is retained (a <b>{dim_reduction_pct:.2f}%</b> reduction in input dimensions).{perf_txt}{special_txt}
         <br><span style="font-size: 0.82rem; color: #64748B;">
-        Note: Retained variance measures signal preservation across all features and is not identical to downstream classification accuracy.
+        Note: Retained variance measures total gene expression signal preservation; classification accuracy measures out-of-fold diagnostic discrimination between tissue categories.
         </span>
     </div>
     """, unsafe_allow_html=True)
 
     # Main Visualizations Tabs
-    tab_var, tab_proj, tab_rec = st.tabs([
+    tab_clf, tab_var, tab_proj, tab_rec = st.tabs([
+        "🎯 Classification Performance vs. Components (k = 1 to 103)",
         "📉 Variance Spectrum & Scree Plot",
         "🔮 Interactive Projections (2D & 3D)",
-        "📐 In-Sample Reconstruction Error"
+        "📐 Reconstruction Error (In-Sample vs. Held-Out)"
     ])
+
+    with tab_clf:
+        st.markdown("#### 🎯 Cross-Validated Classification Performance Across Fixed Component Counts ($k = 1$ to $103$)")
+        st.caption("Each point represents the empirical mean across 5 stratified validation folds (515 total leakage-free logistic regression fits).")
+
+        if not fixed_k.empty:
+            fig_perf = go.Figure()
+
+            # Shaded ±1 SD band for Balanced Accuracy
+            bal_upper = (fixed_k["balanced_accuracy_mean"] + fixed_k["balanced_accuracy_std"]) * 100
+            bal_lower = (fixed_k["balanced_accuracy_mean"] - fixed_k["balanced_accuracy_std"]) * 100
+
+            fig_perf.add_trace(go.Scatter(
+                x=pd.concat([fixed_k["k"], fixed_k["k"][::-1]]),
+                y=pd.concat([bal_upper, bal_lower[::-1]]),
+                fill="toself",
+                fillcolor="rgba(37, 99, 235, 0.15)",
+                line=dict(color="rgba(255,255,255,0)"),
+                hoverinfo="skip",
+                showlegend=True,
+                name="±1 SD Band (Balanced Acc)"
+            ))
+
+            # Balanced Accuracy line
+            fig_perf.add_trace(go.Scatter(
+                x=fixed_k["k"],
+                y=fixed_k["balanced_accuracy_mean"] * 100,
+                name="Balanced Accuracy (%)",
+                mode="lines+markers",
+                line=dict(color="#2563EB", width=2.5),
+                marker=dict(size=4),
+                hovertemplate="k=%{x}<br>Balanced Acc: %{y:.2f}%<extra></extra>"
+            ))
+
+            # Overall Accuracy line
+            fig_perf.add_trace(go.Scatter(
+                x=fixed_k["k"],
+                y=fixed_k["accuracy_mean"] * 100,
+                name="Overall Accuracy (%)",
+                mode="lines",
+                line=dict(color="#8B5CF6", width=2, dash="dash"),
+                hovertemplate="k=%{x}<br>Overall Acc: %{y:.2f}%<extra></extra>"
+            ))
+
+            # Macro F1-Score line
+            fig_perf.add_trace(go.Scatter(
+                x=fixed_k["k"],
+                y=fixed_k["macro_f1_mean"] * 100,
+                name="Macro F1-Score (%)",
+                mode="lines",
+                line=dict(color="#0D9488", width=2, dash="dot"),
+                hovertemplate="k=%{x}<br>Macro F1: %{y:.2f}%<extra></extra>"
+            ))
+
+            # All-Features Baseline horizontal reference line
+            fig_perf.add_hline(
+                y=base_bal_acc,
+                line_dash="dashdot",
+                line_color="#0F172A",
+                line_width=2,
+                annotation_text=f"All-Features Baseline ({base_bal_acc:.2f}%)",
+                annotation_position="bottom right"
+            )
+
+            # Selected k marker (if k <= 103)
+            if k <= 103:
+                sel_row = fixed_k[fixed_k["k"] == k].iloc[0]
+                sel_bal = float(sel_row["balanced_accuracy_mean"] * 100)
+                fig_perf.add_vline(
+                    x=k,
+                    line_dash="dash",
+                    line_color="#EF4444",
+                    line_width=2,
+                    annotation_text=f"Selected k={k} ({sel_bal:.2f}%)",
+                    annotation_position="top left"
+                )
+                fig_perf.add_trace(go.Scatter(
+                    x=[k],
+                    y=[sel_bal],
+                    mode="markers",
+                    name=f"Selected k={k}",
+                    marker=dict(size=12, color="#EF4444", symbol="circle", line=dict(color="#FFFFFF", width=2)),
+                    hoverinfo="skip"
+                ))
+            else:
+                fig_perf.add_annotation(
+                    text=f"Selected k={k} exceeds the 5-fold cross-validation rank ceiling (103)",
+                    xref="paper", yref="paper",
+                    x=0.5, y=0.95, showarrow=False,
+                    font=dict(size=12, color="#EF4444")
+                )
+
+            # Milestone vertical reference lines
+            fig_perf.add_vline(x=14, line_dash="dot", line_color="#F59E0B", annotation_text="Elbow (14)", annotation_position="bottom left")
+            fig_perf.add_vline(x=17, line_dash="dot", line_color="#0D9488", annotation_text="PA (17)", annotation_position="bottom right")
+            fig_perf.add_vline(x=70, line_dash="dot", line_color="#EC4899", annotation_text="Parity (70)", annotation_position="top left")
+
+            fig_perf.update_layout(
+                height=450,
+                margin=dict(l=20, r=20, t=50, b=20),
+                xaxis=dict(title="Number of Principal Components (k)", range=[1, 105], dtick=10),
+                yaxis=dict(title="Cross-Validation Performance (%)", range=[15, 105]),
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+            )
+            st.plotly_chart(fig_perf, use_container_width=True)
+
+            # Performance Milestones Callout
+            st.markdown("""
+            <div style="font-size: 0.85rem; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 0.75rem; margin-top: 0.5rem;">
+                <b>Key Performance Transitions:</b>
+                <ul style="margin: 0.25rem 0 0 1.25rem; padding: 0;">
+                    <li><b>k = 1:</b> Poor performance (21.05% balanced accuracy) because a 1D line cannot separate 5 tissue classes.</li>
+                    <li><b>k = 5:</b> Rapid ascent to <b>86.73%</b> balanced accuracy — first 5 PCs capture primary inter-class boundaries.</li>
+                    <li><b>k = 14 (Elbow):</b> Achieves <b>91.23%</b> balanced accuracy (a 99.97% dimensionality reduction).</li>
+                    <li><b>k = 17 (Parallel Analysis):</b> Achieves <b>92.21%</b> balanced accuracy with just 17 components.</li>
+                    <li><b>k ≥ 70:</b> Reaches <b>96.65%</b> balanced accuracy, achieving 100% parity with the 54,675 all-features baseline.</li>
+                </ul>
+            </div>
+            """, unsafe_allow_html=True)
 
     with tab_var:
         fig_scree = go.Figure()
@@ -432,26 +619,45 @@ def render_pca_playground():
             st.plotly_chart(fig_3d, use_container_width=True)
 
     with tab_rec:
-        fig_rec = px.line(
-            reconstruction,
-            x="n_components",
-            y="reconstruction_mse",
-            markers=True,
-            title="Full-Dataset In-Sample Reconstruction Mean Squared Error (Phase 4 Exploratory)"
-        )
-        fig_rec.update_traces(line_color="#EF4444", line_width=2.5, marker=dict(size=8, color="#B91C1C"))
+        st.markdown("#### 📐 Reconstruction Error: In-Sample Fit vs. Held-Out Generalization")
+        fig_rec = go.Figure()
+
+        # In-sample exploratory MSE from Phase 4
+        fig_rec.add_trace(go.Scatter(
+            x=reconstruction["n_components"],
+            y=reconstruction["reconstruction_mse"],
+            mode="lines+markers",
+            name="In-Sample Exploratory MSE (Phase 4)",
+            line=dict(color="#EF4444", width=2.5),
+            marker=dict(size=7, color="#B91C1C")
+        ))
+
+        # Held-out validation MSE from Phase 8
+        if not fixed_k.empty:
+            fig_rec.add_trace(go.Scatter(
+                x=fixed_k["k"],
+                y=fixed_k["reconstruction_mse_mean"],
+                mode="lines",
+                name="Held-Out Validation MSE (5-Fold CV Mean)",
+                line=dict(color="#2563EB", width=2, dash="dash")
+            ))
+
         fig_rec.update_layout(
-            height=380,
+            height=400,
             margin=dict(l=20, r=20, t=50, b=20),
-            xaxis_title="Number of Components (k)",
-            yaxis_title="In-Sample Reconstruction MSE"
+            xaxis=dict(title="Number of Components (k)", range=[1, 131]),
+            yaxis=dict(title="Reconstruction Mean Squared Error (MSE)"),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
         )
         st.plotly_chart(fig_rec, use_container_width=True)
-        st.caption("Note: These MSE values reflect full-dataset, in-sample exploratory reconstruction from Phase 4, not held-out test error.")
+        st.caption(
+            "Methodological Note: Red curve represents full-dataset in-sample exploratory reconstruction from Phase 4 (evaluated at 9 selected component counts). "
+            "Blue dashed curve represents out-of-fold validation reconstruction MSE measured across 5 cross-validation folds from Phase 8."
+        )
 
     # Side-by-Side Comparison Container
     st.markdown("### ⚖️ Side-by-Side Component Comparison")
-    st.write("Compare two component configurations on the full dataset:")
+    st.write("Compare two component configurations across full-data variance and cross-validated classification performance:")
     c_cmp1, c_cmp2 = st.columns(2)
     with c_cmp1:
         k_a = st.selectbox("Configuration A (k_A):", options=list(range(1, 130)), index=13)  # default 14
@@ -467,28 +673,46 @@ def render_pca_playground():
     red_b = (1.0 - (k_b / 54675.0)) * 100
     delta_var = var_b - var_a
 
+    if not fixed_k.empty:
+        match_a = fixed_k[fixed_k["k"] == k_a]
+        bal_a_str = f"{match_a.iloc[0]['balanced_accuracy_mean']*100:.2f}% (±{match_a.iloc[0]['balanced_accuracy_std']*100:.2f}%)" if len(match_a) > 0 else "N/A (k > 103)"
+        mse_a_str = f"{match_a.iloc[0]['reconstruction_mse_mean']:.4f}" if len(match_a) > 0 else "N/A (k > 103)"
+
+        match_b = fixed_k[fixed_k["k"] == k_b]
+        bal_b_str = f"{match_b.iloc[0]['balanced_accuracy_mean']*100:.2f}% (±{match_b.iloc[0]['balanced_accuracy_std']*100:.2f}%)" if len(match_b) > 0 else "N/A (k > 103)"
+        mse_b_str = f"{match_b.iloc[0]['reconstruction_mse_mean']:.4f}" if len(match_b) > 0 else "N/A (k > 103)"
+    else:
+        bal_a_str, bal_b_str = "-", "-"
+        mse_a_str, mse_b_str = "-", "-"
+
     cmp_df = pd.DataFrame({
         "Metric": [
             "Retained Components (k)",
-            "Cumulative Variance Retained",
+            "Cumulative Variance Retained (Full Cohort)",
             "Input Dimension Reduction",
+            "Cross-Validated Balanced Accuracy (5-Fold Mean)",
+            "Held-Out Validation Reconstruction MSE",
             "Variance Difference (B - A)"
         ],
         f"Configuration A (k={k_a})": [
             f"{k_a}",
             f"{var_a:.2f}%",
             f"{red_a:.2f}%",
+            bal_a_str,
+            mse_a_str,
             "-"
         ],
         f"Configuration B (k={k_b})": [
             f"{k_b}",
             f"{var_b:.2f}%",
             f"{red_b:.2f}%",
+            bal_b_str,
+            mse_b_str,
             f"{delta_var:+.2f}%"
         ]
     })
     st.dataframe(cmp_df, use_container_width=True, hide_index=True)
-    st.caption("Note: Downstream cross-validated classification accuracy is only evaluated for the three validated models (14, 17, and 95% variance), not arbitrary component counts.")
+    st.caption("Note: Cross-validated classification metrics and held-out reconstruction MSE are evaluated for all k ∈ [1, 103]. For k > 103, classification is mathematically undefined in 5-fold CV due to the 103-rank ceiling.")
 
     # Contextual 'Why?' Cards
     render_why_card(

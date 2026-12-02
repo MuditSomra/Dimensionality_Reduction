@@ -87,7 +87,8 @@ def load_all_results_data() -> Dict[str, pd.DataFrame]:
         "pca_classification_predictions": pd.read_csv(results_dir / "pca_classification_predictions.csv"),
         "pca_convergence_sensitivity": pd.read_csv(results_dir / "pca_convergence_sensitivity.csv"),
         "intrinsic_dimensionality": pd.read_csv(results_dir / "intrinsic_dimensionality.csv"),
-        "intrinsic_dimensionality_sensitivity": pd.read_csv(results_dir / "intrinsic_dimensionality_sensitivity.csv")
+        "intrinsic_dimensionality_sensitivity": pd.read_csv(results_dir / "intrinsic_dimensionality_sensitivity.csv"),
+        "fixed_k_classification": pd.read_csv(results_dir / "fixed_k_classification_metrics.csv") if (results_dir / "fixed_k_classification_metrics.csv").exists() else pd.DataFrame()
     }
     return data
 
